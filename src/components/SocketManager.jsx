@@ -11,7 +11,7 @@ export default function SocketManager() {
   const token =
     authState?.token ||
     localStorage.getItem('accessToken');
-  
+
   const currentUserId =
     authState?.user?._id ||
     authState?.user?.id;
@@ -29,26 +29,26 @@ export default function SocketManager() {
       ? token.split(' ')[1]
       : token;
 
-    // Set authentication before connecting
+    // Authenticate the socket before connecting.
     socket.auth = {
       token: cleanToken,
     };
 
     const handleConnect = () => {
-        console.log(
-          '[SOCKET MANAGER] App user ID:',
-          currentUserId
-        );
-      
-        console.log(
-          '[SOCKET MANAGER] Connected socket ID:',
-          socket.id
-        );
-      
-        dispatch(
-          apiSlice.util.invalidateTags(['Friends'])
-        );
-      };
+      console.log(
+        '[SOCKET MANAGER] App user ID:',
+        currentUserId
+      );
+
+      console.log(
+        '[SOCKET MANAGER] Connected socket ID:',
+        socket.id
+      );
+
+      dispatch(
+        apiSlice.util.invalidateTags(['Friends'])
+      );
+    };
 
     const handleConnectError = (error) => {
       console.error(
@@ -63,14 +63,44 @@ export default function SocketManager() {
         data
       );
 
-      // Refresh all active queries providing the Friends tag
       dispatch(
         apiSlice.util.invalidateTags(['Friends'])
       );
     };
 
+    // Initial list of online friends.
+    const handleOnlineFriends = (userIds) => {
+      console.log(
+        '[SOCKET MANAGER] Online friends:',
+        userIds
+      );
+    };
+
+    // Real-time friend online/offline status.
+    const handleFriendStatus = (data) => {
+      console.log(
+        '[SOCKET MANAGER] Friend status changed:',
+        data
+      );
+
+      dispatch(
+        apiSlice.util.invalidateTags(['Friends'])
+      );
+    };
+
+    // Register listeners before connecting.
     socket.on('connect', handleConnect);
     socket.on('connect_error', handleConnectError);
+
+    socket.on(
+      'online_friends',
+      handleOnlineFriends
+    );
+
+    socket.on(
+      'friend_online_status',
+      handleFriendStatus
+    );
 
     socket.on(
       'new_friend_request',
@@ -101,6 +131,16 @@ export default function SocketManager() {
       socket.off('connect_error', handleConnectError);
 
       socket.off(
+        'online_friends',
+        handleOnlineFriends
+      );
+
+      socket.off(
+        'friend_online_status',
+        handleFriendStatus
+      );
+
+      socket.off(
         'new_friend_request',
         handleFriendUpdate
       );
@@ -120,6 +160,7 @@ export default function SocketManager() {
         handleFriendUpdate
       );
 
+      // SocketManager owns the global connection.
       socket.disconnect();
     };
   }, [token, currentUserId, dispatch]);

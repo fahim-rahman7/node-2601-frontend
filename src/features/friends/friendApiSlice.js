@@ -1,4 +1,6 @@
-import { apiSlice } from '../../app/apiSlice';
+import {
+  apiSlice
+} from '../../app/apiSlice';
 
 export const friendApiSlice = apiSlice.injectEndpoints({
   endpoints: (builder) => ({
@@ -54,6 +56,11 @@ export const friendApiSlice = apiSlice.injectEndpoints({
       }),
       invalidatesTags: ['Friends'],
     }),
+    // friendApiSlice.js এর ভেতরে:
+    getOnlineFriends: builder.query({
+      query: () => '/friends/online',
+      providesTags: ['Friends'],
+    }),
   }),
 });
 
@@ -66,4 +73,5 @@ export const {
   useAcceptRequestMutation,
   useRejectRequestMutation,
   useCancelRequestMutation,
+  useGetOnlineFriendsQuery
 } = friendApiSlice;
